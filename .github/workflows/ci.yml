@@ -204,12 +204,17 @@ jobs:
               echo "Attempt ${i}/30: container not ready, waiting..."
               sleep 2
             done
-            docker compose exec -T app test -d /var/www/html/public/build || {
-              echo "ERROR: /var/www/html/public/build not found in container, aborting asset copy"
-              exit 1
-            }
-            rm -rf public/build && mkdir -p public/build
-            docker compose cp app:/var/www/html/public/build/. public/build/
+            # The host web server serves static files from the host's public/,
+            # so copy every generated asset dir out of the container: build/
+            # (Vite) and static/ (festival CSS, toastify, icons).
+            for dir in build static; do
+              docker compose exec -T app test -d "/var/www/html/public/${dir}" || {
+                echo "ERROR: /var/www/html/public/${dir} not found in container, aborting asset copy"
+                exit 1
+              }
+              rm -rf "public/${dir}" && mkdir -p "public/${dir}"
+              docker compose cp "app:/var/www/html/public/${dir}/." "public/${dir}/"
+            done
 
   deploy-production:
     needs: build-and-push
@@ -256,9 +261,14 @@ jobs:
               echo "Attempt ${i}/30: container not ready, waiting..."
               sleep 2
             done
-            docker compose exec -T app test -d /var/www/html/public/build || {
-              echo "ERROR: /var/www/html/public/build not found in container, aborting asset copy"
-              exit 1
-            }
-            rm -rf public/build && mkdir -p public/build
-            docker compose cp app:/var/www/html/public/build/. public/build/
+            # The host web server serves static files from the host's public/,
+            # so copy every generated asset dir out of the container: build/
+            # (Vite) and static/ (festival CSS, toastify, icons).
+            for dir in build static; do
+              docker compose exec -T app test -d "/var/www/html/public/${dir}" || {
+                echo "ERROR: /var/www/html/public/${dir} not found in container, aborting asset copy"
+                exit 1
+              }
+              rm -rf "public/${dir}" && mkdir -p "public/${dir}"
+              docker compose cp "app:/var/www/html/public/${dir}/." "public/${dir}/"
+            done
