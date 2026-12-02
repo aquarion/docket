@@ -22,8 +22,6 @@ yarn-error.log
 
 /cache
 
-# Generated files
-public/static/generated/
 /resources/icons
 
 /bootstrap/ssr

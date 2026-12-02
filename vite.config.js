@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process";
 import legacy from "@vitejs/plugin-legacy";
 import laravel from "laravel-vite-plugin";
 import { defineConfig } from "vite";
@@ -20,6 +19,9 @@ export default defineConfig({
 				"resources/js/app.js",
 				"resources/css/app.scss",
 				"resources/css/manage.scss",
+				"resources/css/festivals/christmas.scss",
+				"resources/css/festivals/easter.scss",
+				"resources/images/calendar.png",
 				"resources/icons/apple-touch-icon.png",
 				"resources/icons/favicon.ico",
 				"resources/icons/favicon.svg",
@@ -40,6 +42,9 @@ export default defineConfig({
 				"resources/js/app.js",
 				"resources/css/app.scss",
 				"resources/css/manage.scss",
+				"resources/css/festivals/christmas.scss",
+				"resources/css/festivals/easter.scss",
+				"resources/images/calendar.png",
 				"resources/icons/apple-touch-icon.png",
 				"resources/icons/favicon.ico",
 				"resources/icons/favicon.svg",
@@ -69,32 +74,6 @@ export default defineConfig({
 					console.warn(
 						"[strip-data-url-guard] WARNING: No data: URL guard found — plugin-legacy may have changed its output format",
 					);
-				}
-			},
-		},
-		{
-			name: "scss-compiler",
-			apply: "serve",
-			configureServer(server) {
-				const scssFiles = ["resources/css/festivals/**/*.scss"];
-				server.watcher.add(scssFiles);
-			},
-			handleHotUpdate({ file, server }) {
-				if (file.endsWith(".scss")) {
-					try {
-						execSync("npm run build:sass");
-						server.ws.send({
-							type: "full-reload",
-						});
-						return [];
-					} catch (e) {
-						console.error("SCSS compilation failed:", e);
-						server.ws.send({
-							type: "error",
-							err: { message: e.message, stack: e.stack },
-						});
-						return [];
-					}
 				}
 			},
 		},

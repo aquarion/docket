@@ -414,10 +414,10 @@ When working with Vite for asset bundling:
 
 ### Generated Files Organization
 
-- All generated files should go in `public/static/generated/`
-- This includes: Sass output (christmas.css), copied dependencies (toastify), etc.
-- Update .gitignore to ignore entire `public/static/generated/` directory
-- Update references in views when moving generated files
+- All generated front-end assets must go through Vite (inputs in `vite.config.js`),
+  so they land in `public/build/` and are referenced with `@vite(...)` / `Vite::asset(...)`
+- Production nginx only serves `/build/` as static files; everything else is routed
+  to PHP, so a file written anywhere else under `public/` will 404 in production
 
 ### Node.js Version Compatibility
 
