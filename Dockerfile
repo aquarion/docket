@@ -33,12 +33,11 @@ RUN apk add --no-cache git unzip \
     && composer install --no-dev --optimize-autoloader --no-scripts --no-interaction \
     && apk del git unzip
 
-# Copy source. The subsequent copies from node-deps intentionally overwrite
-# public/build and public/static because generated assets are gitignored and
-# therefore not present in the build context from COPY . .
+# Copy source. The subsequent copy from node-deps intentionally overwrites
+# public/build because generated assets are gitignored and therefore not
+# present in the build context from COPY . .
 COPY . .
 COPY --from=node-deps /var/www/html/public/build public/build
-COPY --from=node-deps /var/www/html/public/static public/static
 
 RUN mkdir -p bootstrap/cache storage/framework/sessions storage/framework/views storage/framework/cache storage/logs storage/app/public \
     && cp .env.example .env \

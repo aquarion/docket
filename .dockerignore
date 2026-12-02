@@ -10,7 +10,6 @@ storage/logs
 storage/framework
 bootstrap/cache
 public/build
-public/static/generated
 public/hot
 tests
 docs

@@ -154,12 +154,6 @@ sail up vite
 
 # Build for production
 npm run build
-
-# SCSS compilation
-npm run build:sass
-
-# Watch SCSS changes
-npm run build:watch
 ```
 
 ### Code Quality
