@@ -15,7 +15,7 @@
   <meta name="viewport" content="width = device-width, initial-scale = 1.0, minimum-scale = 1, maximum-scale = 1, user-scalable = no" />
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="apple-touch-startup-image" href="/static/icons/calendar.png">
+  <link rel="apple-touch-startup-image" href="{{ \Illuminate\Support\Facades\Vite::asset('resources/images/calendar.png') }}">
   <meta name="mobile-web-app-capable" content="yes">
 
   <!-- Favicons and Icons -->
@@ -34,13 +34,10 @@
   <!-- Dynamic Calendar Styles -->
   <link rel="stylesheet" href="{{ route('calendars.css') }}?calendar_set={{ $calendar_set }}">
   @if($festival == 'christmas')
-  <link rel="stylesheet" href="/static/generated/christmas.css">
+  @vite('resources/css/festivals/christmas.scss')
   @elseif($festival == 'easter')
-  <link rel="stylesheet" href="/static/generated/easter.css">
+  @vite('resources/css/festivals/easter.scss')
   @endif
-
-  <!-- Toastify CSS for notifications -->
-  <link rel="stylesheet" href="/static/generated/toastify.css">
 
   <script type="text/javascript">
     // Initialize DocketConfig stub with festival value - must be before Vite bundle loads
@@ -59,9 +56,6 @@
       };
     }
   </script>
-
-  <!-- Toastify JavaScript for notifications (must load before Vite bundle) -->
-  <script type="text/javascript" src="/static/generated/toastify.js"></script>
 
   <script type="application/ld+json">
     {
