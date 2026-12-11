@@ -362,7 +362,20 @@ class GoogleAuthService
 
             Log::info('Refreshing token', ['account' => $account]);
 
-            $client->fetchAccessTokenWithRefreshToken($refreshToken);
+            // The client reports a failed refresh in its return value rather
+            // than throwing, and leaves the old (expired) token in place.
+            $result = $client->fetchAccessTokenWithRefreshToken($refreshToken);
+            if (is_array($result) && isset($result['error'])) {
+                if ($result['error'] === 'invalid_grant') {
+                    // Google has revoked or expired this refresh token. Forget
+                    // it, so the next Google sign-in forces the consent screen
+                    // and gets a new one.
+                    $this->forgetRefreshToken($account);
+                }
+
+                throw new \Exception("Token refresh failed for account {$account}: {$result['error']}");
+            }
+
             $newToken = $client->getAccessToken();
 
             // Preserve the refresh token - Google doesn't always return it in the new token
@@ -389,6 +402,23 @@ class GoogleAuthService
 
             throw $e;
         }
+    }
+
+    /**
+     * Clear a refresh token Google no longer accepts from the authenticated
+     * user, if the account is theirs.
+     */
+    protected function forgetRefreshToken(string $account): void
+    {
+        $user = auth()->user();
+
+        if (! $user || ! in_array($account, ['default', $user->google_id, $user->email], true)) {
+            return;
+        }
+
+        $user->update(['google_refresh_token' => null]);
+
+        Log::warning('Cleared revoked Google refresh token', ['account' => $account, 'user_id' => $user->id]);
     }
 
     /**
