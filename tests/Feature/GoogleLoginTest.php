@@ -119,9 +119,9 @@ class GoogleLoginTest extends TestCase
         $recaller = $login->getCookie($recallerName, decrypt: false);
         $this->assertNotNull($recaller, 'Google login should issue a remember-me cookie');
 
-        // Simulate the session expiring: forget the logged-in guard. Test
-        // requests don't carry the session cookie over, so the next request
-        // starts a new session and has only the remember-me cookie.
+        // Simulate the session expiring: empty the session and forget the
+        // logged-in guard, leaving only the remember-me cookie.
+        session()->flush();
         Auth::forgetGuards();
         $this->assertGuest();
 
