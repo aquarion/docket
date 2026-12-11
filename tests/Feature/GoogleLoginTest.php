@@ -177,6 +177,7 @@ class GoogleLoginTest extends TestCase
             ->once()
             ->withArgs(fn ($message, $context) => $message === 'Guest redirected to login'
                 && $context['has_remember_cookie'] === true
+                && $context['remember_cookie'] === 'unknown_user'
                 && $context['path'] === '/');
     }
 
@@ -190,6 +191,7 @@ class GoogleLoginTest extends TestCase
             ->once()
             ->withArgs(fn ($message, $context) => $message === 'Guest redirected to login'
                 && $context['has_remember_cookie'] === false
+                && $context['remember_cookie'] === 'absent'
                 && $context['has_session_cookie'] === false);
     }
 }
