@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\RememberCookieDiagnosis;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,17 +18,22 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         // Log why a visitor is being sent to the login page. A remember-me
-        // cookie that is present here was rejected; one that is absent was
-        // never sent (e.g. lost by the browser across an app restart).
+        // cookie that is present here was rejected, and remember_cookie says
+        // why; one that is absent was never sent (e.g. lost by the browser
+        // across an app restart).
         $middleware->redirectGuestsTo(function (Request $request) {
             $guard = Auth::guard();
+            $rememberCookie = $guard instanceof SessionGuard
+                ? RememberCookieDiagnosis::reason($request, $guard)
+                : null;
 
             Log::info('Guest redirected to login', [
                 'path' => $request->path(),
                 'user_agent' => $request->userAgent(),
                 'has_session_cookie' => $request->cookies->has(config('session.cookie')),
-                'has_remember_cookie' => $guard instanceof SessionGuard
-                    && $request->cookies->has($guard->getRecallerName()),
+                'has_remember_cookie' => $rememberCookie !== null
+                    && $rememberCookie !== RememberCookieDiagnosis::ABSENT,
+                'remember_cookie' => $rememberCookie,
             ]);
 
             return route('login');
