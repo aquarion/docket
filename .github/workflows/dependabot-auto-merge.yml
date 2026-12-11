@@ -28,6 +28,11 @@ jobs:
     permissions:
       pull-requests: write
       contents: write
+      # The shared workflow's job requests these to read the PR's checks
+      # (gh pr checks); a caller that grants less fails at startup.
+      checks: read
+      statuses: read
+      actions: read
     secrets:
       # A real-identity token, not the default GITHUB_TOKEN: pushes made with
       # GITHUB_TOKEN don't trigger other workflow runs, so without this the
