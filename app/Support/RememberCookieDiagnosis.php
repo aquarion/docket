@@ -21,7 +21,7 @@ class RememberCookieDiagnosis
     /** Sent, but EncryptCookies could not decrypt it (e.g. APP_KEY changed). */
     public const UNDECRYPTABLE = 'undecryptable';
 
-    /** Decrypted, but not in "id|token|hash" form. */
+    /** Decrypted, but not in "id|token|hash" form (including array-form cookies). */
     public const MALFORMED = 'malformed';
 
     /** No user has the ID in the cookie. */
@@ -47,7 +47,14 @@ class RememberCookieDiagnosis
             return self::ABSENT;
         }
 
-        $value = $request->cookies->get($name);
+        // InputBag::get() throws on array values, so read the raw value.
+        $value = $request->cookies->all()[$name] ?? null;
+
+        // An array-form cookie (name[key]=value) decrypts to an array, so it
+        // reached us intact but can't be a recaller.
+        if (is_array($value)) {
+            return self::MALFORMED;
+        }
 
         // EncryptCookies keeps the cookie's name but nulls its value when it
         // can't be decrypted or its key prefix doesn't match.

@@ -56,6 +56,13 @@ class RememberCookieDiagnosisTest extends TestCase
         $this->assertSame(RememberCookieDiagnosis::MALFORMED, $this->diagnose('no-separators'));
     }
 
+    public function test_array_form_cookie_is_malformed_not_undecryptable(): void
+    {
+        $request = Request::create('/', 'GET', [], [$this->guard()->getRecallerName() => ['x' => 'y']]);
+
+        $this->assertSame(RememberCookieDiagnosis::MALFORMED, RememberCookieDiagnosis::reason($request, $this->guard()));
+    }
+
     public function test_unknown_user(): void
     {
         $this->assertSame(RememberCookieDiagnosis::UNKNOWN_USER, $this->diagnose('999|right-token|x'));
