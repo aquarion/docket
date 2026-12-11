@@ -53,23 +53,22 @@ $light-off-opacity: 0.4;
   display: inline-block;
 }
 
-@mixin flash-animation($color, $duration, $animation-name) {
+// The bulb colour and glow are painted once; only opacity is animated, so the
+// flashing runs on the GPU instead of repainting 42 blurred box-shadows every
+// frame (which was too much for the iOS 12 iPad).
+@mixin flash-animation($color, $duration) {
   background: $color;
   box-shadow: 0 calc(#{globe('height')}/6) calc(#{globe('width')}*2) globe('spread') $color;
-  animation-name: $animation-name;
+  animation-name: flash;
   animation-duration: $duration;
 }
 
-@mixin keyframe-flash($name, $color) {
-  @keyframes #{$name} {
-    0%, 100% {
-      background: $color;
-      box-shadow: 0 calc(#{globe('height')}/6) calc(#{globe('width')}*2) globe('spread') $color;
-    }
-    50% {
-      background: rgba($color, $light-off-opacity);
-      box-shadow: 0 calc(#{globe('height')}/6) calc(#{globe('width')}*2) globe('spread') rgba($color, 0.2);
-    }
+@keyframes flash {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: $light-off-opacity;
   }
 }
 
@@ -91,14 +90,14 @@ body.nighttime .lightrope {
 
   li {
     @include globe-base();
-    @include flash-animation(christmas-color('green'), duration('flash-1'), flash-1);
+    @include flash-animation(christmas-color('green'), duration('flash-1'));
 
     &:nth-child(2n+1) {
-      @include flash-animation(christmas-color('cyan'), duration('flash-2'), flash-2);
+      @include flash-animation(christmas-color('cyan'), duration('flash-2'));
     }
 
     &:nth-child(4n+2) {
-      @include flash-animation(christmas-color('pink'), duration('flash-3'), flash-3);
+      @include flash-animation(christmas-color('pink'), duration('flash-3'));
     }
 
     &:nth-child(odd) {
@@ -141,7 +140,8 @@ body.nighttime .lightrope {
   }
 }
 
-// Generate keyframes using mixin
-@include keyframe-flash('flash-1', christmas-color('green'));
-@include keyframe-flash('flash-2', christmas-color('cyan'));
-@include keyframe-flash('flash-3', christmas-color('pink'));
+// Set by DocketUI.updateTheme() a frame before the lights are hidden at
+// sunrise, so the animations stop before the display:none + body transition.
+body.lights-off .lightrope li {
+  animation: none;
+}

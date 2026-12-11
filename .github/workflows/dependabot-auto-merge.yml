@@ -1,19 +1,22 @@
 name: "[Auto] Merge Dependabot Updates"
 
 on:
-  # pull_request_target, not pull_request: GitHub withholds custom repo
-  # secrets (and gives a read-only GITHUB_TOKEN) from workflow runs
-  # triggered by a PR that Dependabot itself opened/updated, even same-repo
-  # ones - so MERGE_TOKEN below would silently resolve empty under plain
-  # pull_request. This job never checks out or runs code from the PR head
-  # (it only calls the GitHub API against the PR by number), so running it
-  # in the base repo's context is safe.
+  # pull_request, not pull_request_target: since Dec 2026 GitHub blocks
+  # pull_request_target on public repos unless an Actions policy allows it,
+  # and every run here ended in startup_failure with no jobs.
+  #
+  # Runs that Dependabot triggers via pull_request can't see Actions
+  # secrets, only Dependabot secrets - so REBASE_TOKEN (passed as
+  # MERGE_TOKEN below) must also be stored under Settings -> Secrets and
+  # variables -> Dependabot, or it resolves empty and the shared workflow
+  # falls back to GITHUB_TOKEN. The job-level permissions block below still
+  # applies to the GITHUB_TOKEN of Dependabot's pull_request runs.
   #
   # dependabot.yml targets version updates at dependabot-updates, but
   # GitHub's automatic security updates ignore target-branch and always
   # open against the default branch - so main needs the same handling
   # (dependabot-main-release.yml then cuts a patch release for them).
-  pull_request_target:
+  pull_request:
     branches: [dependabot-updates, main]
 
 permissions: {}
@@ -25,6 +28,11 @@ jobs:
     permissions:
       pull-requests: write
       contents: write
+      # The shared workflow's job requests these to read the PR's checks
+      # (gh pr checks); a caller that grants less fails at startup.
+      checks: read
+      statuses: read
+      actions: read
     secrets:
       # A real-identity token, not the default GITHUB_TOKEN: pushes made with
       # GITHUB_TOKEN don't trigger other workflow runs, so without this the
