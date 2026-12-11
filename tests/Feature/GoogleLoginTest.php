@@ -110,6 +110,29 @@ class GoogleLoginTest extends TestCase
         $this->assertSame('new-access-token', $user->google_access_token);
     }
 
+    public function test_remember_me_cookie_issued_at_google_login_signs_user_back_in(): void
+    {
+        $this->fakeGoogleUser(refreshToken: 'new-refresh-token');
+
+        $login = $this->get('/auth/google/callback');
+        $recallerName = Auth::guard()->getRecallerName();
+        $recaller = $login->getCookie($recallerName, decrypt: false);
+        $this->assertNotNull($recaller, 'Google login should issue a remember-me cookie');
+
+        // Simulate the session expiring: forget the logged-in guard. Test
+        // requests don't carry the session cookie over, so the next request
+        // starts a new session and has only the remember-me cookie.
+        Auth::forgetGuards();
+        $this->assertGuest();
+
+        // The cookie is still in its encrypted wire form; send it as-is.
+        $this->withUnencryptedCookie($recallerName, $recaller->getValue())
+            ->get('/')
+            ->assertOk();
+
+        $this->assertAuthenticatedAs(User::first());
+    }
+
     public function test_login_from_remember_me_cookie_is_logged(): void
     {
         $user = User::factory()->create(['remember_token' => 'remember-token-value']);
@@ -118,7 +141,7 @@ class GoogleLoginTest extends TestCase
         $response = $this
             ->withCookie(
                 Auth::guard()->getRecallerName(),
-                $user->id.'|remember-token-value|'.$user->getAuthPassword()
+                $user->id.'|remember-token-value|'.Auth::guard()->hashPasswordForCookie($user->getAuthPassword())
             )
             ->get('/');
 
