@@ -12,23 +12,33 @@ use Laravel\Socialite\Facades\Socialite;
 class LoginController extends Controller
 {
     /**
+     * Session flag: the next Google redirect must show the consent screen.
+     */
+    private const FORCE_CONSENT_SESSION_KEY = 'google_force_consent';
+
+    /**
      * Redirect to Google OAuth
      */
-    public function redirectToGoogle()
+    public function redirectToGoogle(Request $request)
     {
+        // Only force Google's consent screen when we need a refresh token we
+        // don't have; otherwise returning users go straight through. Google
+        // only issues a refresh token on the consent screen.
+        $parameters = ['access_type' => 'offline'];
+        if ($request->session()->get(self::FORCE_CONSENT_SESSION_KEY)) {
+            $parameters['prompt'] = 'consent';
+        }
+
         return Socialite::driver('google')
             ->scopes(config('services.google.oauth_scopes', []))
-            ->with([
-                'access_type' => 'offline',
-                'prompt' => 'consent',
-            ])
+            ->with($parameters)
             ->redirect();
     }
 
     /**
      * Handle Google OAuth callback
      */
-    public function handleGoogleCallback()
+    public function handleGoogleCallback(Request $request)
     {
         try {
             $googleUser = Socialite::driver('google')->user();
@@ -67,6 +77,19 @@ class LoginController extends Controller
 
             // Store Google tokens for calendar access
             $this->updateUserTokens($user, $googleUser);
+
+            // Google only returns a refresh token from its consent screen. If
+            // we have none stored, send the user back once with consent forced.
+            $consentWasForced = (bool) $request->session()->pull(self::FORCE_CONSENT_SESSION_KEY);
+            if (! $user->google_refresh_token) {
+                if (! $consentWasForced) {
+                    $request->session()->put(self::FORCE_CONSENT_SESSION_KEY, true);
+
+                    return redirect()->route('auth.google');
+                }
+
+                Log::warning('Google returned no refresh token even with consent forced', ['user_id' => $user->id]);
+            }
 
             // Log the user in
             Auth::login($user, true);
@@ -179,7 +202,9 @@ class LoginController extends Controller
         if ($token) {
             $user->update([
                 'google_access_token' => $token,
-                'google_refresh_token' => $refreshToken,
+                // Google omits the refresh token unless the consent screen was
+                // shown; keep the stored one rather than wiping it.
+                'google_refresh_token' => $refreshToken ?: $user->google_refresh_token,
                 'google_token_expires_at' => $expiresIn ? now()->addSeconds($expiresIn) : null,
             ]);
         }

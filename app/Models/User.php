@@ -65,4 +65,19 @@ class User extends Authenticatable
     {
         return $this->hasMany(CalendarSource::class);
     }
+
+    /**
+     * Users sign in with Google only, so there is no password column.
+     *
+     * Laravel's SessionGuard refuses a remember-me cookie when this returns a
+     * non-string (laravel/framework 22fb94b8c4, v13.32.0+), which silently
+     * broke "remember me" for every user. An empty string makes the cookie's
+     * password segment HMAC('') — the same value Laravel already issues for a
+     * null password — so existing cookies start working again. Remember-me
+     * cookies are still revoked on logout, which cycles remember_token.
+     */
+    public function getAuthPassword(): string
+    {
+        return '';
+    }
 }

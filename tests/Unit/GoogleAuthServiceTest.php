@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Events\TokenExpired;
 use App\Events\TokenRefreshed;
 use App\Exceptions\InvalidCredentialsException;
 use App\Models\User;
@@ -177,6 +178,45 @@ class GoogleAuthServiceTest extends TestCase
         $service->refreshToken($mockClient, $this->user->google_id);
 
         Event::assertDispatched(TokenRefreshed::class);
+    }
+
+    public function test_refresh_token_rejected_by_google_is_cleared_so_next_login_forces_consent(): void
+    {
+        $mockClient = Mockery::mock(Google_Client::class);
+        $mockClient->shouldReceive('getRefreshToken')->andReturn('test_refresh_token');
+        $mockClient->shouldReceive('fetchAccessTokenWithRefreshToken')->once()->andReturn([
+            'error' => 'invalid_grant',
+            'error_description' => 'Token has been expired or revoked.',
+        ]);
+        $mockClient->shouldNotReceive('getAccessToken');
+
+        try {
+            $this->service->refreshToken($mockClient, $this->user->google_id);
+            $this->fail('A rejected refresh token should throw');
+        } catch (\Exception $e) {
+            $this->assertStringContainsString('invalid_grant', $e->getMessage());
+        }
+
+        $this->assertNull($this->user->fresh()->google_refresh_token);
+        Event::assertDispatched(TokenExpired::class);
+        Event::assertNotDispatched(TokenRefreshed::class);
+    }
+
+    public function test_transient_refresh_error_keeps_refresh_token(): void
+    {
+        $mockClient = Mockery::mock(Google_Client::class);
+        $mockClient->shouldReceive('getRefreshToken')->andReturn('test_refresh_token');
+        $mockClient->shouldReceive('fetchAccessTokenWithRefreshToken')->once()->andReturn([
+            'error' => 'temporarily_unavailable',
+        ]);
+
+        $this->expectException(\Exception::class);
+
+        try {
+            $this->service->refreshToken($mockClient, $this->user->google_id);
+        } finally {
+            $this->assertSame('test_refresh_token', $this->user->fresh()->google_refresh_token);
+        }
     }
 
     public function test_create_client_uses_modern_oauth_prompt(): void
