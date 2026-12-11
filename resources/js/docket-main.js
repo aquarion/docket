@@ -13,12 +13,14 @@ var Docket = {
 		secondPerRefresh: null, // Will be set from DocketConfig.constants.SECONDS_PER_REFRESH
 	},
 
-	// When this page load started; see reloadNightly()
+	// When this page load started, and when reloadNightly() may next check /api
 	loadedAt: Date.now(),
+	nextReloadCheckAt: 0,
 
 	// Constants
 	constants: {
 		NIGHTLY_RELOAD_HOUR: 4, // local time
+		RELOAD_RETRY_MS: 5 * 60 * 1000,
 		PROGRESS_THRESHOLD: 1.02,
 		MILLISECONDS_PER_DAY: 86400000,
 		DAYS_PER_MONTH: 30, // Approximate for range calculations
@@ -113,12 +115,37 @@ var Docket = {
 	 * (including the one this reload produces) can't reload again.
 	 */
 	reloadNightly: function () {
+		var now = Date.now();
 		if (
-			new Date().getHours() === this.constants.NIGHTLY_RELOAD_HOUR &&
-			Date.now() - this.loadedAt > this.config.hourlyIntervalMs
+			new Date().getHours() !== this.constants.NIGHTLY_RELOAD_HOUR ||
+			now - this.loadedAt <= this.config.hourlyIntervalMs ||
+			now < this.nextReloadCheckAt
 		) {
-			window.location.reload();
+			return;
 		}
+
+		// Only reload if the service is up (/api returns {"status":"ok"}), so a
+		// down server doesn't leave the display blank. If it's down, try again in
+		// a few minutes; if it stays down all hour, skip tonight and keep the
+		// page we have.
+		this.nextReloadCheckAt = now + this.constants.RELOAD_RETRY_MS;
+		var xhr = new XMLHttpRequest();
+		xhr.open("GET", "/api", true);
+		xhr.setRequestHeader("Cache-Control", "no-store");
+		xhr.setRequestHeader("Accept", "application/json");
+		xhr.onload = () => {
+			try {
+				if (
+					xhr.status === 200 &&
+					JSON.parse(xhr.responseText).status === "ok"
+				) {
+					window.location.reload();
+				}
+			} catch (_e) {
+				// Not our JSON (e.g. a proxy error page): treat as down.
+			}
+		};
+		xhr.send();
 	},
 
 	/**
