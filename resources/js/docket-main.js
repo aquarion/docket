@@ -13,8 +13,12 @@ var Docket = {
 		secondPerRefresh: null, // Will be set from DocketConfig.constants.SECONDS_PER_REFRESH
 	},
 
+	// When this page load started; see reloadNightly()
+	loadedAt: Date.now(),
+
 	// Constants
 	constants: {
+		NIGHTLY_RELOAD_HOUR: 4, // local time
 		PROGRESS_THRESHOLD: 1.02,
 		MILLISECONDS_PER_DAY: 86400000,
 		DAYS_PER_MONTH: 30, // Approximate for range calculations
@@ -79,6 +83,7 @@ var Docket = {
 				DocketUI.updateDateTime();
 				DocketUI.updateUntil();
 				DocketUI.updateTheme();
+				this.reloadNightly();
 			}, this.config.updateIntervalMs),
 		);
 
@@ -99,6 +104,21 @@ var Docket = {
 				}
 			}, this.config.refreshIntervalMs),
 		);
+	},
+
+	/**
+	 * Full page reload once a night, to shed whatever memory this long-running
+	 * page accumulates on the old iPad. Only fires in the reload hour and only
+	 * if the page has been up for over an hour, so a page that has just loaded
+	 * (including the one this reload produces) can't reload again.
+	 */
+	reloadNightly: function () {
+		if (
+			new Date().getHours() === this.constants.NIGHTLY_RELOAD_HOUR &&
+			Date.now() - this.loadedAt > this.config.hourlyIntervalMs
+		) {
+			window.location.reload();
+		}
 	},
 
 	/**
