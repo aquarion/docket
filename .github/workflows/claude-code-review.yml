@@ -21,3 +21,7 @@ jobs:
       pull-requests: write
       issues: read
       id-token: write
+    with:
+      # Post as the Claude GitHub App rather than github-actions[bot]. The
+      # app must be installed on this repo; it gets its token via OIDC.
+      use_claude_app: true
