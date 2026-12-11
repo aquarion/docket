@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\SessionGuard;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -25,6 +30,30 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $this->loadConfigOverrides();
+        $this->logRememberMeLogins();
+    }
+
+    /**
+     * Log when a remember-me cookie signs a user back in after their session
+     * expired, so we can tell whether a device (e.g. a home-screen web app on
+     * an old iPad) is keeping that cookie across restarts.
+     */
+    protected function logRememberMeLogins(): void
+    {
+        Event::listen(Login::class, function (Login $event) {
+            $guard = Auth::guard($event->guard);
+
+            // An interactive login with remember=true also fires this event;
+            // only the cookie path sets viaRemember().
+            if (! $guard instanceof SessionGuard || ! $guard->viaRemember()) {
+                return;
+            }
+
+            Log::info('User re-authenticated from remember-me cookie', [
+                'user_id' => $event->user->getAuthIdentifier(),
+                'user_agent' => request()->userAgent(),
+            ]);
+        });
     }
 
     /**
