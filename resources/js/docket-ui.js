@@ -129,8 +129,19 @@ var DocketUI = {
 			body.classList.remove("daytime");
 			body.classList.add("nighttime");
 		} else if (timeOfDay === "day" && !body.classList.contains("daytime")) {
-			body.classList.remove("nighttime");
-			body.classList.add("daytime");
+			var showDay = () => {
+				body.classList.remove("nighttime", "lights-off");
+				body.classList.add("daytime");
+			};
+			if (body.classList.contains("nighttime")) {
+				// Real sunrise: stop the festival animations (see christmas.scss)
+				// one frame before switching theme, so the old iPad isn't tearing
+				// them down in the same frame as the full-page colour transition.
+				body.classList.add("lights-off");
+				window.requestAnimationFrame(showDay);
+			} else {
+				showDay();
+			}
 		}
 		return timeOfDay;
 	},
