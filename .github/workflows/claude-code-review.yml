@@ -13,7 +13,7 @@ permissions: {}
 jobs:
   review:
     # Dependabot's pull_request runs get a read-only token and can't post
-    # reviews; its PRs are handled by dependabot-auto-merge.yml instead.
+    # reviews; its PRs are handled by auto-merge-dependabot.yml instead.
     if: github.actor != 'dependabot[bot]'
     uses: istic/shared-workflows/.github/workflows/claude-code-review.yml@main
     permissions:
