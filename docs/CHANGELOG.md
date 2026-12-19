@@ -16,6 +16,7 @@
 - Container images carry an `org.opencontainers.image.description` label naming the PR or release they were built from
 
 ### Changed
+- Reusable workflows from `istic/shared-workflows` are pinned to `@v1` instead of `@main`, so breaking changes there arrive as a Dependabot PR for `v2` rather than immediately
 - Staging deploys are no longer cancelled mid-flight by a newer push (the container migrates on boot, so cancelling could leave staging half-migrated); they queue instead
 - Staging images are built with `APP_ENV=staging` instead of always `production`, and the OTEL resource attribute is now the standard `deployment.environment` rather than `service.environment`
 - `OTEL_PHP_AUTOLOAD_ENABLED=true` is baked into the image as a default, so the OTEL SDK isn't a silent no-op when the runtime environment doesn't set it
