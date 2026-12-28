@@ -9,7 +9,7 @@
 		"emoji-picker-element": "^1.28.1",
 		"fill-range": "^7.1.1",
 		"ical.js": "^2.1.0",
-		"sass": "^1.83.0",
+		"sass": "^2.1.0",
 		"timezones-ical-library": "^3.0.0",
 		"toastify-js": "^1.12.0"
 	},
